@@ -1,0 +1,25 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+
+# Generated database
+database/*.db
+database/*.sqlite3
+
+# Generated CSV exports
+exports/*.csv
+
+# Editor files
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db

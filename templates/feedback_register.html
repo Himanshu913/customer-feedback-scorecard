@@ -1,0 +1,148 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Feedback Register</h1>
+
+<h2>Search & Filter Feedback</h2>
+
+<form method="GET" action="{{ url_for('feedback_register') }}">
+
+    <div class="form-group">
+        <label>Search Customer ID, Name or Comment</label>
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Enter customer ID or keyword"
+            value="{{ filters.search }}"
+        >
+    </div>
+
+    <div class="form-group">
+        <label>Rating</label>
+
+        <select name="rating">
+            <option value="">All Ratings</option>
+
+            {% for number in range(1, 6) %}
+            <option
+                value="{{ number }}"
+                {% if filters.rating == number|string %}selected{% endif %}
+            >
+                {{ number }} Star
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Channel</label>
+
+        <select name="channel">
+            <option value="">All Channels</option>
+
+            {% for item in channels %}
+            <option
+                value="{{ item }}"
+                {% if filters.channel == item %}selected{% endif %}
+            >
+                {{ item }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Start Date</label>
+
+        <input
+            type="date"
+            name="start_date"
+            value="{{ filters.start_date }}"
+        >
+    </div>
+
+    <div class="form-group">
+        <label>End Date</label>
+
+        <input
+            type="date"
+            name="end_date"
+            value="{{ filters.end_date }}"
+        >
+    </div>
+
+    <button type="submit">Apply Filters</button>
+
+    <a href="{{ url_for('feedback_register') }}">
+        Clear Filters
+    </a>
+
+</form>
+
+
+<hr>
+
+<h2>Feedback Records</h2>
+
+<p>Total records found: {{ records|length }}</p>
+
+<a href="{{ url_for('export_feedback', **filters) }}">
+    Download Filtered CSV
+</a>
+
+<table>
+
+    <tr>
+        <th>ID</th>
+        <th>Customer ID</th>
+        <th>Customer Name</th>
+        <th>Rating</th>
+        <th>Date</th>
+        <th>Channel</th>
+        <th>Comment</th>
+        <th>Status</th>
+        <th>Action</th>
+    </tr>
+
+    {% for record in records %}
+
+    <tr>
+        <td>{{ record.feedback_id }}</td>
+        <td>{{ record.customer_id }}</td>
+        <td>{{ record.customer_name }}</td>
+        <td>{{ record.rating }} Star</td>
+        <td>{{ record.feedback_date }}</td>
+        <td>{{ record.channel }}</td>
+        <td>{{ record.comment }}</td>
+        <td>{{ record.review_status }}</td>
+
+        <td>
+            <a href="{{ url_for('edit_feedback', feedback_id=record.feedback_id) }}">
+                Edit
+            </a>
+
+            <form
+                method="POST"
+                action="{{ url_for('delete_feedback', feedback_id=record.feedback_id) }}"
+                style="display:inline;"
+                onsubmit="return confirm('Are you sure you want to delete this feedback?');"
+            >
+                <button type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+
+    {% else %}
+
+    <tr>
+        <td colspan="9">No feedback records found.</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+{% endblock %}

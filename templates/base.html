@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Feedback System{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <div class="brand">
+            Feedback Scorecard
+        </div>
+
+        <nav>
+            <a href="{{ url_for('home') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('submit_feedback') }}">
+                Submit Feedback
+            </a>
+
+            <a href="{{ url_for('feedback_register') }}">
+                Feedback Register
+            </a>
+
+            <a href="{{ url_for('import_csv') }}">
+                CSV Import
+            </a>
+
+            <a href="{{ url_for('follow_up') }}">
+                Low Rating Follow-up
+            </a>
+
+        </nav>
+
+    </header>
+
+    <main class="container">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="alert {{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+        {% block content %}
+
+        {% endblock %}
+
+    </main>
+
+    <footer>
+        Customer Feedback Collection & Scorecard
+    </footer>
+
+</body>
+</html>

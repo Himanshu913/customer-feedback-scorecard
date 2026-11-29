@@ -1,0 +1,13 @@
+
+customer_id,rating,feedback_date,channel,comment
+C101,5,2026-11-24,Website,Excellent service
+C102,4,2026-11-24,Email,Very good experience
+C103,1,2026-11-24,WhatsApp,Poor customer support
+C104,3,2026-11-24,Website,Average service
+C105,2,2026-11-24,Email,Delivery was late
+C101,5,2026-11-24,Website,Excellent service
+C999,4,2026-11-24,Email,Unknown customer
+C102,8,2026-11-24,Website,Invalid rating
+C103,4,invalid-date,Phone,Invalid date
+C104,5,2026-11-24,Facebook,Invalid channel
+C105,3,2026-11-24,Email,

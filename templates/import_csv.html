@@ -1,0 +1,152 @@
+
+{% extends "base.html" %}
+
+{% block title %}CSV Import{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>CSV Feedback Import</h1>
+
+    <p>Upload your customer feedback CSV file.</p>
+
+</div>
+
+
+<div class="form-card">
+
+    <h2>Upload CSV</h2>
+
+    <p>Required columns:</p>
+
+    <p>
+        customer_id, rating, feedback_date, channel, comment
+    </p>
+
+    <br>
+
+    <form method="POST"
+          enctype="multipart/form-data">
+
+        <div class="form-group">
+
+            <label>Select CSV File</label>
+
+            <input
+                type="file"
+                name="csv_file"
+                accept=".csv,text/csv"
+                required
+            >
+
+        </div>
+
+        <button type="submit" class="btn-primary">
+
+            Upload and Process
+
+        </button>
+
+    </form>
+
+</div>
+
+
+{% if result is defined %}
+
+<div class="form-card">
+
+    <h2>Import Summary</h2>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <h3>Total Rows</h3>
+            <h1>{{ result.total_rows }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Valid Rows</h3>
+            <h1>{{ result.valid_rows }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Invalid Rows</h3>
+            <h1>{{ result.invalid_rows }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Duplicates</h3>
+            <h1>{{ result.duplicate_rows }}</h1>
+        </div>
+
+    </div>
+
+    <a href="{{ url_for('download_invalid') }}"
+       class="btn-secondary">
+
+        Download Invalid Records
+
+    </a>
+
+    <a href="{{ url_for('feedback_register') }}"
+       class="btn-primary">
+
+        View Feedback Register
+
+    </a>
+
+</div>
+
+
+<div class="table-card">
+
+    <h2>Rejected Records</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+                <th>CSV Row</th>
+                <th>Customer ID</th>
+                <th>Rating</th>
+                <th>Error</th>
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for record in result.invalid_records %}
+
+            <tr>
+
+                <td>{{ record.row_number }}</td>
+
+                <td>{{ record.customer_id }}</td>
+
+                <td>{{ record.rating }}</td>
+
+                <td>{{ record.error }}</td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="4">No rejected records.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,357 @@
+
+from database import get_connection
+from validators import validate_feedback
+
+
+def create_feedback(data):
+
+    conn = get_connection()
+
+    try:
+        # Validate form data
+        cleaned_data, errors = validate_feedback(data, conn)
+
+        if errors:
+            return False, errors
+
+        # Check duplicate feedback
+        duplicate = conn.execute("""
+            SELECT feedback_id
+            FROM feedback
+            WHERE customer_id = ?
+            AND rating = ?
+            AND feedback_date = ?
+            AND channel = ?
+            AND LOWER(comment) = LOWER(?)
+        """, (
+            cleaned_data["customer_id"],
+            cleaned_data["rating"],
+            cleaned_data["feedback_date"],
+            cleaned_data["channel"],
+            cleaned_data["comment"]
+        )).fetchone()
+
+        if duplicate:
+            return False, {
+                "duplicate": "This feedback has already been submitted."
+            }
+
+        # Insert feedback into database
+        conn.execute("""
+            INSERT INTO feedback
+            (customer_id, rating, feedback_date, channel, comment)
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            cleaned_data["customer_id"],
+            cleaned_data["rating"],
+            cleaned_data["feedback_date"],
+            cleaned_data["channel"],
+            cleaned_data["comment"]
+        ))
+
+        conn.commit()
+
+        return True, "Feedback submitted successfully!"
+
+    finally:
+        conn.close()
+
+
+def get_all_feedback():
+
+    conn = get_connection()
+
+    try:
+        records = conn.execute("""
+            SELECT
+                feedback.feedback_id,
+                feedback.customer_id,
+                customers.customer_name,
+                feedback.rating,
+                feedback.feedback_date,
+                feedback.channel,
+                feedback.comment,
+                feedback.review_status
+
+            FROM feedback
+
+            JOIN customers
+            ON feedback.customer_id = customers.customer_id
+
+            ORDER BY feedback.feedback_id DESC
+        """).fetchall()
+
+        return records
+
+    finally:
+        conn.close()
+
+
+def get_feedback_by_id(feedback_id):
+
+    conn = get_connection()
+
+    try:
+        record = conn.execute("""
+            SELECT *
+            FROM feedback
+            WHERE feedback_id = ?
+        """, (feedback_id,)).fetchone()
+
+        return record
+
+    finally:
+        conn.close()
+
+
+def update_feedback(feedback_id, data):
+
+    conn = get_connection()
+
+    try:
+        # Validate updated data
+        cleaned_data, errors = validate_feedback(data, conn)
+
+        if errors:
+            return False, errors
+
+        # Check whether record exists
+        existing = conn.execute("""
+            SELECT feedback_id
+            FROM feedback
+            WHERE feedback_id = ?
+        """, (feedback_id,)).fetchone()
+
+        if existing is None:
+            return False, {"general": "Feedback record not found."}
+
+        # Check duplicate except current record
+        duplicate = conn.execute("""
+            SELECT feedback_id
+            FROM feedback
+            WHERE customer_id = ?
+            AND rating = ?
+            AND feedback_date = ?
+            AND channel = ?
+            AND LOWER(comment) = LOWER(?)
+            AND feedback_id != ?
+        """, (
+            cleaned_data["customer_id"],
+            cleaned_data["rating"],
+            cleaned_data["feedback_date"],
+            cleaned_data["channel"],
+            cleaned_data["comment"],
+            feedback_id
+        )).fetchone()
+
+        if duplicate:
+            return False, {
+                "duplicate": "Another feedback record already exists."
+            }
+
+        # Update database record
+        conn.execute("""
+            UPDATE feedback
+            SET customer_id = ?,
+                rating = ?,
+                feedback_date = ?,
+                channel = ?,
+                comment = ?
+            WHERE feedback_id = ?
+        """, (
+            cleaned_data["customer_id"],
+            cleaned_data["rating"],
+            cleaned_data["feedback_date"],
+            cleaned_data["channel"],
+            cleaned_data["comment"],
+            feedback_id
+        ))
+
+        conn.commit()
+
+        return True, "Feedback updated successfully!"
+
+    finally:
+        conn.close()
+
+
+def delete_feedback(feedback_id):
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            DELETE FROM feedback
+            WHERE feedback_id = ?
+        """, (feedback_id,))
+
+        conn.commit()
+
+        if cursor.rowcount == 0:
+            return False, "Feedback record not found."
+
+        return True, "Feedback deleted successfully!"
+
+    finally:
+        conn.close()
+
+
+from datetime import datetime
+from validators import ALLOWED_CHANNELS
+
+
+def get_filtered_feedback(search="", rating="", channel="",
+                          start_date="", end_date=""):
+
+    conn = get_connection()
+
+    try:
+        query = """
+            SELECT
+                feedback.feedback_id,
+                feedback.customer_id,
+                customers.customer_name,
+                feedback.rating,
+                feedback.feedback_date,
+                feedback.channel,
+                feedback.comment,
+                feedback.review_status
+            FROM feedback
+            JOIN customers
+                ON feedback.customer_id = customers.customer_id
+            WHERE 1 = 1
+        """
+
+        parameters = []
+
+        # 1. Search by customer ID, name or comment
+        if search:
+            query += """
+                AND (
+                    feedback.customer_id LIKE ?
+                    OR customers.customer_name LIKE ?
+                    OR feedback.comment LIKE ?
+                )
+            """
+            search_value = f"%{search}%"
+            parameters.extend([
+                search_value,
+                search_value,
+                search_value
+            ])
+
+        # 2. Filter by rating
+        if rating:
+            if rating not in ["1", "2", "3", "4", "5"]:
+                raise ValueError("Invalid rating selected.")
+
+            query += " AND feedback.rating = ?"
+            parameters.append(int(rating))
+
+        # 3. Filter by channel
+        if channel:
+            if channel not in ALLOWED_CHANNELS:
+                raise ValueError("Invalid channel selected.")
+
+            query += " AND feedback.channel = ?"
+            parameters.append(channel)
+
+        # 4. Filter by start date
+        if start_date:
+            datetime.strptime(start_date, "%Y-%m-%d")
+            query += " AND feedback.feedback_date >= ?"
+            parameters.append(start_date)
+
+        # 5. Filter by end date
+        if end_date:
+            datetime.strptime(end_date, "%Y-%m-%d")
+            query += " AND feedback.feedback_date <= ?"
+            parameters.append(end_date)
+
+        # Start date should not be after end date
+        if start_date and end_date and start_date > end_date:
+            raise ValueError("Start date cannot be after end date.")
+
+        query += " ORDER BY feedback.feedback_date DESC"
+
+        records = conn.execute(query, parameters).fetchall()
+
+        return records
+
+    finally:
+        conn.close()
+
+
+def update_feedback_status(feedback_id, new_status):
+
+    allowed_statuses = [
+        "Pending",
+        "In Progress",
+        "Resolved"
+    ]
+
+    if new_status not in allowed_statuses:
+        return False, "Invalid review status."
+
+    conn = get_connection()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE feedback
+            SET review_status = ?
+            WHERE feedback_id = ?
+        """, (new_status, feedback_id))
+
+        conn.commit()
+
+        if cursor.rowcount == 0:
+            return False, "Feedback record not found."
+
+        return True, "Review status updated successfully."
+
+    finally:
+        conn.close()
+
+
+def get_follow_up_feedback(status=""):
+
+    conn = get_connection()
+
+    try:
+        query = """
+            SELECT
+                feedback.feedback_id,
+                feedback.customer_id,
+                customers.customer_name,
+                feedback.rating,
+                feedback.feedback_date,
+                feedback.channel,
+                feedback.comment,
+                feedback.review_status
+            FROM feedback
+            JOIN customers
+                ON feedback.customer_id = customers.customer_id
+            WHERE feedback.rating <= 2
+        """
+
+        parameters = []
+
+        if status:
+            allowed_statuses = [
+                "Pending",
+                "In Progress",
+                "Resolved"
+            ]
+
+            if status not in allowed_statuses:
+                raise ValueError("Invalid status selected.")
+
+            query += " AND feedback.review_status = ?"
+            parameters.append(status)
+
+        query += " ORDER BY feedback.feedback_date DESC"
+
+        return conn.execute(query, parameters).fetchall()
+
+    finally:
+        conn.close()

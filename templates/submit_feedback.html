@@ -1,0 +1,167 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if edit_mode %}Edit Feedback{% else %}Submit Feedback{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+
+    <h1>
+        {% if edit_mode %}
+            Edit Feedback
+        {% else %}
+            Submit Customer Feedback
+        {% endif %}
+    </h1>
+
+    <p>Enter the customer feedback details below.</p>
+
+</div>
+
+
+<div class="form-card">
+
+    <form method="POST">
+
+        <!-- Customer ID -->
+        <div class="form-group">
+
+            <label for="customer_id">Customer ID</label>
+
+            <input
+                type="text"
+                id="customer_id"
+                name="customer_id"
+                list="customer_list"
+                placeholder="Start typing customer ID, e.g. C101"
+                value="{{ record.customer_id if record is defined else '' }}"
+                autocomplete="off"
+                required
+            >
+
+            <datalist id="customer_list">
+
+                {% for customer in customers %}
+
+                    <option value="{{ customer.customer_id }}">
+                        {{ customer.customer_name }}
+                    </option>
+
+                {% endfor %}
+
+            </datalist>
+
+            <small>
+                Choose a suggested ID or type a valid customer ID.
+            </small>
+
+        </div>
+
+
+        <!-- Rating -->
+        <div class="form-group">
+
+            <label for="rating">Customer Rating (1–5)</label>
+
+            <input
+                type="number"
+                id="rating"
+                name="rating"
+                min="1"
+                max="5"
+                step="1"
+                placeholder="Enter rating from 1 to 5"
+                value="{{ record.rating if record is defined else '' }}"
+                required
+            >
+
+        </div>
+
+
+        <!-- Feedback Date -->
+        <div class="form-group">
+
+            <label for="feedback_date">Feedback Date</label>
+
+            <input
+                type="date"
+                id="feedback_date"
+                name="feedback_date"
+                value="{{ record.feedback_date if record is defined else '' }}"
+                required
+            >
+
+        </div>
+
+
+        <!-- Feedback Channel -->
+        <div class="form-group">
+
+            <label for="channel">Feedback Channel</label>
+
+            <select id="channel" name="channel" required>
+
+                <option value="">Select Channel</option>
+
+                {% for channel in channels %}
+
+                    <option
+                        value="{{ channel }}"
+                        {% if record is defined and record.channel == channel %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ channel }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <!-- Feedback Comment -->
+        <div class="form-group">
+
+            <label for="comment">Feedback Comment</label>
+
+            <textarea
+                id="comment"
+                name="comment"
+                rows="5"
+                maxlength="1000"
+                placeholder="Enter customer feedback..."
+                required
+            >{{ record.comment if record is defined else '' }}</textarea>
+
+        </div>
+
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn-primary">
+
+            {% if edit_mode %}
+                Update Feedback
+            {% else %}
+                Submit Feedback
+            {% endif %}
+
+        </button>
+
+
+        <a
+            href="{{ url_for('feedback_register') }}"
+            class="btn-secondary"
+        >
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

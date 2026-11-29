@@ -1,0 +1,90 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Customer Feedback Dashboard</h1>
+<p>Real-time feedback performance summary</p>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Total Feedback</h3>
+        <h2>{{ stats.total_feedback }}</h2>
+    </div>
+
+    <div class="card">
+        <h3>Average Rating</h3>
+        <h2>{{ stats.average_rating }} / 5</h2>
+    </div>
+
+</div>
+
+
+<h2>Rating-wise Summary</h2>
+
+<table>
+    <tr>
+        <th>Rating</th>
+        <th>Total Feedback</th>
+    </tr>
+
+    {% for item in rating_summary %}
+    <tr>
+        <td>{{ item.rating }} Star</td>
+        <td>{{ item.total }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="2">No feedback available.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+
+<h2>Channel-wise Scorecard</h2>
+
+<table>
+    <tr>
+        <th>Channel</th>
+        <th>Total Feedback</th>
+        <th>Average Rating</th>
+    </tr>
+
+    {% for item in channel_summary %}
+    <tr>
+        <td>{{ item.channel }}</td>
+        <td>{{ item.total_feedback }}</td>
+        <td>{{ item.average_rating }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="3">No channel data available.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+
+<h2>Month-wise Scorecard</h2>
+
+<table>
+    <tr>
+        <th>Month</th>
+        <th>Total Feedback</th>
+        <th>Average Rating</th>
+    </tr>
+
+    {% for item in monthly_summary %}
+    <tr>
+        <td>{{ item.month }}</td>
+        <td>{{ item.total_feedback }}</td>
+        <td>{{ item.average_rating }}</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="3">No monthly data available.</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}
