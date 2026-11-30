@@ -1,14 +1,22 @@
 # Customer Feedback Collection & Scorecard
 
-A web-based application built using **Python, Flask, SQLite, Pandas, HTML, CSS, and JavaScript** to collect, manage, analyze, and track customer feedback.
+A web-based application built using Python, Flask, SQLite, Pandas, HTML, CSS, and JavaScript to collect, manage, validate, and analyze customer feedback.
 
-## 1. Project Overview
+## 🚀 Live Application
 
-The Customer Feedback Collection & Scorecard system helps businesses collect customer feedback through a manual form or CSV file upload.
+**Live Website:** https://customer-feedback-scorecard.onrender.com
 
-It stores feedback records in an SQLite database and generates useful scorecards to understand customer satisfaction across different channels and months.
+**GitHub Repository:** https://github.com/Himanshu913/customer-feedback-scorecard
 
-## 2. Key Features
+## 📌 Project Overview
+
+The Customer Feedback Collection & Scorecard system helps businesses collect customer feedback through manual form submissions and CSV file uploads.
+
+The application stores feedback records in an SQLite database and generates dashboards and scorecards to understand customer satisfaction across different channels and months.
+
+It also identifies duplicate and invalid records and helps track low-rating feedback for follow-up.
+
+## ✨ Key Features
 
 - Manual customer feedback submission.
 - Bulk feedback import using CSV files.
@@ -17,28 +25,32 @@ It stores feedback records in an SQLite database and generates useful scorecards
 - Date and channel validation.
 - Required comment validation.
 - Duplicate feedback detection.
+- Automatic whitespace cleaning.
 - Feedback register with search and filters.
 - Edit and delete feedback records.
-- Dashboard with total feedback and rating summary.
+- Dashboard with total feedback and rating summaries.
 - Channel-wise and month-wise scorecards.
 - Low-rating feedback follow-up.
+- Follow-up status management.
 - CSV export of feedback records.
 - Downloadable invalid records report.
-- SQLite database for persistent storage.
+- SQLite database integration.
 
-## 3. Technologies Used
+## 🛠️ Technologies Used
 
 | Technology | Purpose |
 |---|---|
 | Python | Backend programming |
 | Flask | Web application framework |
-| SQLite | Database |
+| SQLite | Database management |
 | Pandas | CSV processing and analysis |
 | HTML | Web page structure |
-| CSS | Web page styling |
+| CSS | Styling |
 | JavaScript | Frontend interactions |
+| Gunicorn | Production application server |
+| Render | Cloud deployment |
 
-## 4. Project Structure
+## 📂 Project Structure
 
 ```text
 customer_feedback_scorecard/
@@ -49,16 +61,19 @@ customer_feedback_scorecard/
 ├── feedback_service.py
 ├── csv_service.py
 ├── reports.py
+├── requirements.txt
+├── .python-version
+├── README.md
+├── .gitignore
 │
 ├── database/
-│   └── feedback.db
+│   └── README.md
 │
 ├── docs/
 │   ├── database_schema.md
-│   └── test_cases.md
-│
-├── exports/
-│   └── invalid_rows_latest.csv
+│   ├── test_cases.md
+│   ├── ER_Diagram.md
+│   └── screenshots/
 │
 ├── sample_data/
 │   └── sample_feedback.csv
@@ -74,32 +89,30 @@ customer_feedback_scorecard/
 ├── tests/
 │   └── test_app.py
 │
-├── requirements.txt
-├── README.md
-└── .gitignore
+└── exports/
 ```
 
-## 5. Installation and Setup
+## 💻 Installation and Setup
 
-### Step 1: Clone the repository
+### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Himanshu913/customer-feedback-scorecard.git
 ```
 
-### Step 2: Open the project folder
+### 2. Open the project folder
 
 ```bash
-cd customer_feedback_scorecard
+cd customer-feedback-scorecard
 ```
 
-### Step 3: Create a virtual environment
+### 3. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-### Step 4: Activate virtual environment
+### 4. Activate the virtual environment
 
 For Windows PowerShell:
 
@@ -107,80 +120,115 @@ For Windows PowerShell:
 .venv\Scripts\Activate.ps1
 ```
 
-### Step 5: Install dependencies
+### 5. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 6: Run the application
+### 6. Run the application
 
 ```bash
 python app.py
 ```
 
-Open the application in your browser:
+Open the following address in your browser:
 
 ```text
 http://127.0.0.1:5000
 ```
 
-## 6. CSV Import Format
+## 📥 CSV Import Format
 
-The sample CSV file is available inside the `sample_data` folder.
+A sample CSV file is available in:
 
-The feedback CSV should contain the required fields:
+`sample_data/sample_feedback.csv`
 
-- Customer ID
-- Rating
-- Date
-- Channel
-- Comment
+The CSV file must contain these columns:
 
-Use the provided sample CSV to test the import functionality.
+- customer_id
+- rating
+- feedback_date
+- channel
+- comment
 
-## 7. Database
+The application validates uploaded records and separates valid, invalid, and duplicate records.
 
-The application uses SQLite for persistent storage.
+## 🗄️ Database
 
-Feedback and customer records are stored in the database. Dashboard figures and scorecards are generated from stored records rather than hardcoded values.
+The application uses SQLite with three main tables:
 
-## 8. Testing
+- **customers:** Stores customer information.
+- **feedback:** Stores feedback submissions.
+- **import_logs:** Stores CSV import summaries.
+
+The database file `feedback.db` is automatically created when the application initializes the database.
+
+The generated database file is excluded from GitHub through `.gitignore`.
+
+## 📊 Reports and Scorecards
+
+The application provides:
+
+- Total feedback submissions.
+- Average customer rating.
+- Rating-wise summary.
+- Channel-wise average rating.
+- Monthly feedback summary.
+- Low-rating follow-up records.
+- Feedback and follow-up CSV exports.
+
+## 🧪 Testing
 
 Functional testing has been performed for:
 
 - Manual feedback submission.
-- Duplicate detection.
+- Duplicate feedback detection.
 - Input validation.
 - CSV import.
+- Invalid records reporting.
 - Search and filtering.
-- Dashboard.
+- Dashboard and scorecards.
 - CSV export.
-- Invalid records report.
 - Edit and delete operations.
-- Database persistence after application restart.
+- Follow-up status updates.
 
-Detailed test cases are available in:
+Detailed test scenarios are available in:
 
 `docs/test_cases.md`
 
-## 9. Project Documentation
+## 📸 Project Screenshots
 
-- Database schema: `docs/database_schema.md`
-- Test cases: `docs/test_cases.md`
-- Sample CSV: `sample_data/sample_feedback.csv`
+Screenshots of the application are available in:
 
-## 10. Future Improvements
+`docs/screenshots/`
+
+They include the dashboard, feedback form, feedback register, CSV import, invalid records, follow-up, scorecards, GitHub repository, and live website.
+
+## 🌐 Deployment
+
+The application is deployed using **Render**.
+
+Live URL:
+
+https://customer-feedback-scorecard.onrender.com
+
+**Note:** The free hosting service may go to sleep after inactivity. The first request can take some time to load. Its local filesystem is ephemeral, so SQLite data and generated files may be lost after certain restarts or redeployments. For durable production storage, a persistent database is recommended.
+
+## 🔮 Future Improvements
 
 - User authentication and role-based access.
 - Improved reporting and visualization.
 - Pagination for large feedback records.
-- Deployment on a cloud hosting platform.
+- Persistent cloud database integration.
+- Automated deployment and testing.
 
-## 11. Author
+## 👨‍💻 Author
 
-Himanshu
+**Himanshu**
 
-## 12. License
+GitHub: https://github.com/Himanshu913
 
-This project is developed for educational and learning purposes.
+## 🎯 Project Purpose
+
+Developed as an educational project to demonstrate practical skills in Python, Flask, SQLite, Pandas, data validation, CSV processing, reporting, and web application deployment.
