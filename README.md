@@ -232,3 +232,9 @@ GitHub: https://github.com/Himanshu913
 ## 🎯 Project Purpose
 
 Developed as an educational project to demonstrate practical skills in Python, Flask, SQLite, Pandas, data validation, CSV processing, reporting, and web application deployment.
+
+## 🎥 Project Demo Video
+
+A complete 10-minute demonstration of the Customer Feedback Collection & Scorecard application.
+
+**Watch Project Demo:** [Click here to watch the video](https://drive.google.com/file/d/1ZDK7ir60vAc6B2n-auErjmwaNQYKYhHr/view?usp=drive_link)
