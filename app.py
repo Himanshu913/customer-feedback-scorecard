@@ -1,48 +1,43 @@
-
 import os
 from pathlib import Path
 
 from flask import (
     Flask,
+    flash,
+    redirect,
     render_template,
     request,
-    redirect,
-    url_for,
-    flash,
     send_file,
+    url_for,
 )
 from werkzeug.utils import secure_filename
 
+from csv_service import (
+    export_feedback_csv,
+    export_follow_up_csv,
+    process_csv,
+)
 from database import (
+    get_connection,
     initialize_database,
     insert_sample_customers,
-    get_connection,
 )
-from validators import ALLOWED_CHANNELS
-
 from feedback_service import (
     create_feedback,
     get_feedback_by_id,
-    update_feedback,
-    delete_feedback as delete_feedback_service,
     get_filtered_feedback,
     get_follow_up_feedback,
+    update_feedback,
     update_feedback_status,
 )
-
+from feedback_service import delete_feedback as delete_feedback_service
 from reports import (
-    get_dashboard_stats,
-    get_rating_summary,
     get_channel_summary,
+    get_dashboard_stats,
     get_monthly_summary,
+    get_rating_summary,
 )
-
-from csv_service import (
-    process_csv,
-    export_feedback_csv,
-    export_follow_up_csv,
-)
-
+from validators import ALLOWED_CHANNELS
 
 app = Flask(__name__)
 
@@ -63,9 +58,12 @@ def get_customers():
 
     try:
         return conn.execute("""
-            SELECT customer_id, customer_name
+            SELECT
+                customer_id,
+                customer_name,
+                email
             FROM customers
-            ORDER BY customer_name
+            ORDER BY customer_name COLLATE NOCASE
         """).fetchall()
 
     finally:
@@ -80,7 +78,7 @@ def home():
         stats=get_dashboard_stats(),
         rating_summary=get_rating_summary(),
         channel_summary=get_channel_summary(),
-        monthly_summary=get_monthly_summary()
+        monthly_summary=get_monthly_summary(),
     )
 
 
@@ -90,24 +88,33 @@ def submit_feedback():
     customers = get_customers()
 
     if request.method == "POST":
+        form_data = request.form
 
-        success, result = create_feedback(request.form)
+        success, result = create_feedback(form_data)
 
         if success:
-
             flash(result, "success")
 
             return redirect(url_for("feedback_register"))
 
         for field, error in result.items():
-
             flash(f"{field}: {error}", "danger")
+
+        # Preserve entered values after validation errors
+        return render_template(
+            "submit_feedback.html",
+            customers=customers,
+            channels=ALLOWED_CHANNELS,
+            record=form_data,
+            edit_mode=False,
+        )
 
     return render_template(
         "submit_feedback.html",
         customers=customers,
         channels=ALLOWED_CHANNELS,
-        edit_mode=False
+        record={},
+        edit_mode=False,
     )
 
 
@@ -119,15 +126,13 @@ def feedback_register():
         "rating": request.args.get("rating", "").strip(),
         "channel": request.args.get("channel", "").strip(),
         "start_date": request.args.get("start_date", "").strip(),
-        "end_date": request.args.get("end_date", "").strip()
+        "end_date": request.args.get("end_date", "").strip(),
     }
 
     try:
-
         records = get_filtered_feedback(**filters)
 
     except ValueError as error:
-
         flash(str(error), "danger")
 
         return redirect(url_for("feedback_register"))
@@ -136,7 +141,7 @@ def feedback_register():
         "feedback_register.html",
         records=records,
         filters=filters,
-        channels=ALLOWED_CHANNELS
+        channels=ALLOWED_CHANNELS,
     )
 
 
@@ -148,15 +153,13 @@ def export_feedback():
         "rating": request.args.get("rating", "").strip(),
         "channel": request.args.get("channel", "").strip(),
         "start_date": request.args.get("start_date", "").strip(),
-        "end_date": request.args.get("end_date", "").strip()
+        "end_date": request.args.get("end_date", "").strip(),
     }
 
     try:
-
         file_data = export_feedback_csv(filters)
 
     except ValueError as error:
-
         flash(str(error), "danger")
 
         return redirect(url_for("feedback_register"))
@@ -165,7 +168,7 @@ def export_feedback():
         file_data,
         mimetype="text/csv; charset=utf-8",
         as_attachment=True,
-        download_name="filtered_feedback.csv"
+        download_name="filtered_feedback.csv",
     )
 
 
@@ -174,10 +177,7 @@ def delete_feedback(feedback_id):
 
     success, message = delete_feedback_service(feedback_id)
 
-    flash(
-        message,
-        "success" if success else "danger"
-    )
+    flash(message, "success" if success else "danger")
 
     return redirect(url_for("feedback_register"))
 
@@ -188,7 +188,6 @@ def edit_feedback(feedback_id):
     db_record = get_feedback_by_id(feedback_id)
 
     if db_record is None:
-
         flash("Feedback record not found.", "danger")
 
         return redirect(url_for("feedback_register"))
@@ -198,20 +197,14 @@ def edit_feedback(feedback_id):
     customers = get_customers()
 
     if request.method == "POST":
-
-        success, result = update_feedback(
-            feedback_id,
-            request.form
-        )
+        success, result = update_feedback(feedback_id, request.form)
 
         if success:
-
             flash(result, "success")
 
             return redirect(url_for("feedback_register"))
 
         for field, error in result.items():
-
             flash(f"{field}: {error}", "danger")
 
         record = request.form
@@ -221,7 +214,7 @@ def edit_feedback(feedback_id):
         customers=customers,
         channels=ALLOWED_CHANNELS,
         record=record,
-        edit_mode=True
+        edit_mode=True,
     )
 
 
@@ -229,11 +222,9 @@ def edit_feedback(feedback_id):
 def import_csv():
 
     if request.method == "POST":
-
         uploaded_file = request.files.get("csv_file")
 
         if uploaded_file is None or not uploaded_file.filename:
-
             flash("Please select a CSV file.", "danger")
 
             return redirect(url_for("import_csv"))
@@ -241,37 +232,24 @@ def import_csv():
         filename = secure_filename(uploaded_file.filename)
 
         if not filename.lower().endswith(".csv"):
-
             flash("Only CSV files are allowed.", "danger")
 
             return redirect(url_for("import_csv"))
 
         try:
-
             result = process_csv(uploaded_file)
 
             if not result.get("success"):
-
-                flash(
-                    result.get("message", "CSV could not be processed."),
-                    "danger"
-                )
+                flash(result.get("message", "CSV could not be processed."), "danger")
 
                 return redirect(url_for("import_csv"))
 
-            return render_template(
-                "import_csv.html",
-                result=result
-            )
+            return render_template("import_csv.html", result=result)
 
         except Exception:
-
             app.logger.exception("CSV import failed")
 
-            flash(
-                "CSV processing failed. Check the CSV format and encoding.",
-                "danger"
-            )
+            flash("CSV processing failed. Check the CSV format and encoding.", "danger")
 
             return redirect(url_for("import_csv"))
 
@@ -282,17 +260,11 @@ def import_csv():
 def download_invalid():
 
     report_path = (
-        Path(__file__).resolve().parent
-        / "exports"
-        / "invalid_rows_latest.csv"
+        Path(__file__).resolve().parent / "exports" / "invalid_rows_latest.csv"
     )
 
     if not report_path.exists():
-
-        flash(
-            "Invalid records report not found. Import a CSV file first.",
-            "danger"
-        )
+        flash("Invalid records report not found. Import a CSV file first.", "danger")
 
         return redirect(url_for("import_csv"))
 
@@ -300,7 +272,7 @@ def download_invalid():
         report_path,
         mimetype="text/csv; charset=utf-8",
         as_attachment=True,
-        download_name="invalid_feedback_records.csv"
+        download_name="invalid_feedback_records.csv",
     )
 
 
@@ -310,48 +282,26 @@ def follow_up():
     status = request.args.get("status", "").strip()
 
     try:
-
         records = get_follow_up_feedback(status)
 
     except ValueError as error:
-
         flash(str(error), "danger")
 
         return redirect(url_for("follow_up"))
 
-    return render_template(
-        "follow_up.html",
-        records=records,
-        selected_status=status
-    )
+    return render_template("follow_up.html", records=records, selected_status=status)
 
 
-@app.route(
-    "/follow-up/<int:feedback_id>/status",
-    methods=["POST"]
-)
+@app.route("/follow-up/<int:feedback_id>/status", methods=["POST"])
 def change_follow_up_status(feedback_id):
 
-    new_status = request.form.get(
-        "review_status", ""
-    ).strip()
+    new_status = request.form.get("review_status", "").strip()
 
-    success, message = update_feedback_status(
-        feedback_id,
-        new_status
-    )
+    success, message = update_feedback_status(feedback_id, new_status)
 
-    flash(
-        message,
-        "success" if success else "danger"
-    )
+    flash(message, "success" if success else "danger")
 
-    return redirect(
-        url_for(
-            "follow_up",
-            status=request.form.get("current_filter", "")
-        )
-    )
+    return redirect(url_for("follow_up", status=request.form.get("current_filter", "")))
 
 
 @app.route("/export-follow-up")
@@ -360,11 +310,9 @@ def export_follow_up():
     status = request.args.get("status", "").strip()
 
     try:
-
         file_data = export_follow_up_csv(status)
 
     except ValueError as error:
-
         flash(str(error), "danger")
 
         return redirect(url_for("follow_up"))
@@ -373,12 +321,9 @@ def export_follow_up():
         file_data,
         mimetype="text/csv; charset=utf-8",
         as_attachment=True,
-        download_name="low_rating_follow_up.csv"
+        download_name="low_rating_follow_up.csv",
     )
 
 
 if __name__ == "__main__":
-
-    app.run(
-        debug=os.environ.get("FLASK_DEBUG") == "1"
-    )
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
