@@ -1,4 +1,3 @@
-
 from database import get_connection
 
 
@@ -17,7 +16,7 @@ def get_dashboard_stats():
 
         return {
             "total_feedback": result["total_feedback"],
-            "average_rating": result["average_rating"] or 0
+            "average_rating": result["average_rating"] or 0,
         }
 
     finally:

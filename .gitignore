@@ -1,4 +1,3 @@
-
 # Python cache
 __pycache__/
 *.py[cod]
@@ -9,6 +8,7 @@ venv/
 
 # Environment variables and secrets
 .env
+.env.*
 
 # Generated database
 database/*.db
@@ -16,6 +16,14 @@ database/*.sqlite3
 
 # Generated CSV exports
 exports/*.csv
+
+# Testing and linting cache
+.pytest_cache/
+.ruff_cache/
+
+# Coverage reports
+.coverage
+htmlcov/
 
 # Editor files
 .vscode/

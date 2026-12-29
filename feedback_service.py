@@ -1,21 +1,90 @@
+import re
+import sqlite3
 
 from database import get_connection
-from validators import validate_feedback
+from validators import ALLOWED_CHANNELS, validate_feedback
+
+
+def generate_customer_id(conn):
+    """
+    Generate the next available customer ID.
+
+    Example:
+    C101, C102, C103 ... C106
+    """
+
+    existing_ids = conn.execute("""
+        SELECT customer_id
+        FROM customers
+    """).fetchall()
+
+    highest_number = 100
+
+    for row in existing_ids:
+        customer_id = row["customer_id"]
+
+        match = re.fullmatch(r"C(\d+)", customer_id)
+
+        if match:
+            number = int(match.group(1))
+
+            highest_number = max(highest_number, number)
+
+    return f"C{highest_number + 1}"
 
 
 def create_feedback(data):
 
     conn = get_connection()
+    operation = "feedback"
 
     try:
-        # Validate form data
+        # Start an atomic database transaction
+        conn.execute("BEGIN IMMEDIATE")
+
+        # Validate feedback and customer details
         cleaned_data, errors = validate_feedback(data, conn)
 
         if errors:
+            conn.rollback()
             return False, errors
 
-        # Check duplicate feedback
-        duplicate = conn.execute("""
+        customer_mode = cleaned_data["customer_mode"]
+        customer_id = cleaned_data["customer_id"]
+
+        # --------------------------------
+        # 1. Handle new customer
+        # --------------------------------
+
+        if customer_mode == "new":
+
+            operation = "customer"
+
+            customer_id = generate_customer_id(conn)
+
+            conn.execute(
+                """
+                INSERT INTO customers
+                (
+                    customer_id,
+                    customer_name,
+                    email
+                )
+                VALUES (?, ?, ?)
+                """,
+                (
+                    customer_id,
+                    cleaned_data["new_customer_name"],
+                    cleaned_data["new_customer_email"],
+                ),
+            )
+
+        # --------------------------------
+        # 2. Check duplicate feedback
+        # --------------------------------
+
+        duplicate = conn.execute(
+            """
             SELECT feedback_id
             FROM feedback
             WHERE customer_id = ?
@@ -23,39 +92,85 @@ def create_feedback(data):
             AND feedback_date = ?
             AND channel = ?
             AND LOWER(comment) = LOWER(?)
-        """, (
-            cleaned_data["customer_id"],
-            cleaned_data["rating"],
-            cleaned_data["feedback_date"],
-            cleaned_data["channel"],
-            cleaned_data["comment"]
-        )).fetchone()
+            """,
+            (
+                customer_id,
+                cleaned_data["rating"],
+                cleaned_data["feedback_date"],
+                cleaned_data["channel"],
+                cleaned_data["comment"],
+            ),
+        ).fetchone()
 
         if duplicate:
+            conn.rollback()
+
             return False, {
                 "duplicate": "This feedback has already been submitted."
             }
 
-        # Insert feedback into database
-        conn.execute("""
+        # --------------------------------
+        # 3. Insert feedback
+        # --------------------------------
+
+        operation = "feedback"
+
+        conn.execute(
+            """
             INSERT INTO feedback
-            (customer_id, rating, feedback_date, channel, comment)
+            (
+                customer_id,
+                rating,
+                feedback_date,
+                channel,
+                comment
+            )
             VALUES (?, ?, ?, ?, ?)
-        """, (
-            cleaned_data["customer_id"],
-            cleaned_data["rating"],
-            cleaned_data["feedback_date"],
-            cleaned_data["channel"],
-            cleaned_data["comment"]
-        ))
+            """,
+            (
+                customer_id,
+                cleaned_data["rating"],
+                cleaned_data["feedback_date"],
+                cleaned_data["channel"],
+                cleaned_data["comment"],
+            ),
+        )
+
+        # --------------------------------
+        # 4. Commit both operations
+        # --------------------------------
 
         conn.commit()
 
-        return True, "Feedback submitted successfully!"
+        return True, (
+            f"Feedback submitted successfully! Customer ID: {customer_id}"
+        )
+
+    except sqlite3.IntegrityError:
+
+        conn.rollback()
+
+        if operation == "customer":
+            return False, {
+                "new_customer_email": (
+                    "Customer could not be registered. "
+                    "The email may already exist or customer details "
+                    "may violate a database constraint."
+                )
+            }
+
+        return False, {
+            "general": (
+                "Feedback could not be saved because of a database constraint."
+            )
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         conn.close()
-
 
 def get_all_feedback():
 
@@ -92,11 +207,14 @@ def get_feedback_by_id(feedback_id):
     conn = get_connection()
 
     try:
-        record = conn.execute("""
+        record = conn.execute(
+            """
             SELECT *
             FROM feedback
             WHERE feedback_id = ?
-        """, (feedback_id,)).fetchone()
+        """,
+            (feedback_id,),
+        ).fetchone()
 
         return record
 
@@ -116,17 +234,21 @@ def update_feedback(feedback_id, data):
             return False, errors
 
         # Check whether record exists
-        existing = conn.execute("""
+        existing = conn.execute(
+            """
             SELECT feedback_id
             FROM feedback
             WHERE feedback_id = ?
-        """, (feedback_id,)).fetchone()
+        """,
+            (feedback_id,),
+        ).fetchone()
 
         if existing is None:
             return False, {"general": "Feedback record not found."}
 
         # Check duplicate except current record
-        duplicate = conn.execute("""
+        duplicate = conn.execute(
+            """
             SELECT feedback_id
             FROM feedback
             WHERE customer_id = ?
@@ -135,22 +257,23 @@ def update_feedback(feedback_id, data):
             AND channel = ?
             AND LOWER(comment) = LOWER(?)
             AND feedback_id != ?
-        """, (
-            cleaned_data["customer_id"],
-            cleaned_data["rating"],
-            cleaned_data["feedback_date"],
-            cleaned_data["channel"],
-            cleaned_data["comment"],
-            feedback_id
-        )).fetchone()
+        """,
+            (
+                cleaned_data["customer_id"],
+                cleaned_data["rating"],
+                cleaned_data["feedback_date"],
+                cleaned_data["channel"],
+                cleaned_data["comment"],
+                feedback_id,
+            ),
+        ).fetchone()
 
         if duplicate:
-            return False, {
-                "duplicate": "Another feedback record already exists."
-            }
+            return False, {"duplicate": "Another feedback record already exists."}
 
         # Update database record
-        conn.execute("""
+        conn.execute(
+            """
             UPDATE feedback
             SET customer_id = ?,
                 rating = ?,
@@ -158,14 +281,16 @@ def update_feedback(feedback_id, data):
                 channel = ?,
                 comment = ?
             WHERE feedback_id = ?
-        """, (
-            cleaned_data["customer_id"],
-            cleaned_data["rating"],
-            cleaned_data["feedback_date"],
-            cleaned_data["channel"],
-            cleaned_data["comment"],
-            feedback_id
-        ))
+        """,
+            (
+                cleaned_data["customer_id"],
+                cleaned_data["rating"],
+                cleaned_data["feedback_date"],
+                cleaned_data["channel"],
+                cleaned_data["comment"],
+                feedback_id,
+            ),
+        )
 
         conn.commit()
 
@@ -180,10 +305,13 @@ def delete_feedback(feedback_id):
     conn = get_connection()
 
     try:
-        cursor = conn.execute("""
+        cursor = conn.execute(
+            """
             DELETE FROM feedback
             WHERE feedback_id = ?
-        """, (feedback_id,))
+        """,
+            (feedback_id,),
+        )
 
         conn.commit()
 
@@ -197,11 +325,9 @@ def delete_feedback(feedback_id):
 
 
 from datetime import datetime
-from validators import ALLOWED_CHANNELS
 
 
-def get_filtered_feedback(search="", rating="", channel="",
-                          start_date="", end_date=""):
+def get_filtered_feedback(search="", rating="", channel="", start_date="", end_date=""):
 
     conn = get_connection()
 
@@ -234,11 +360,7 @@ def get_filtered_feedback(search="", rating="", channel="",
                 )
             """
             search_value = f"%{search}%"
-            parameters.extend([
-                search_value,
-                search_value,
-                search_value
-            ])
+            parameters.extend([search_value, search_value, search_value])
 
         # 2. Filter by rating
         if rating:
@@ -284,11 +406,7 @@ def get_filtered_feedback(search="", rating="", channel="",
 
 def update_feedback_status(feedback_id, new_status):
 
-    allowed_statuses = [
-        "Pending",
-        "In Progress",
-        "Resolved"
-    ]
+    allowed_statuses = ["Pending", "In Progress", "Resolved"]
 
     if new_status not in allowed_statuses:
         return False, "Invalid review status."
@@ -296,11 +414,14 @@ def update_feedback_status(feedback_id, new_status):
     conn = get_connection()
 
     try:
-        cursor = conn.execute("""
+        cursor = conn.execute(
+            """
             UPDATE feedback
             SET review_status = ?
             WHERE feedback_id = ?
-        """, (new_status, feedback_id))
+        """,
+            (new_status, feedback_id),
+        )
 
         conn.commit()
 
@@ -337,11 +458,7 @@ def get_follow_up_feedback(status=""):
         parameters = []
 
         if status:
-            allowed_statuses = [
-                "Pending",
-                "In Progress",
-                "Resolved"
-            ]
+            allowed_statuses = ["Pending", "In Progress", "Resolved"]
 
             if status not in allowed_statuses:
                 raise ValueError("Invalid status selected.")

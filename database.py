@@ -1,22 +1,24 @@
-
+import os
 import sqlite3
 from pathlib import Path
 
-# Database file location
+# Project database location
 BASE_DIR = Path(__file__).resolve().parent
 DB_FOLDER = BASE_DIR / "database"
-DB_PATH = DB_FOLDER / "feedback.db"
+
+# Tests can provide a separate database path through environment variable
+DB_PATH = Path(os.environ.get("CUSTOMER_FEEDBACK_DB", str(DB_FOLDER / "feedback.db")))
 
 
 def get_connection():
 
-    # Create database folder if it does not exist
-    DB_FOLDER.mkdir(exist_ok=True)
+    # Create database parent folder if it does not exist
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     # Connect to SQLite database
     conn = sqlite3.connect(DB_PATH)
 
-    # Return rows as dictionary-like objects
+    # Return dictionary-like rows
     conn.row_factory = sqlite3.Row
 
     # Enable foreign key checking
@@ -28,48 +30,52 @@ def get_connection():
 def initialize_database():
 
     conn = get_connection()
-    cursor = conn.cursor()
 
-    # Customers table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS customers (
-            customer_id TEXT PRIMARY KEY,
-            customer_name TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE
-        )
-    """)
+    try:
+        cursor = conn.cursor()
 
-    # Feedback table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS feedback (
-            feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer_id TEXT NOT NULL,
-            rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
-            feedback_date TEXT NOT NULL,
-            channel TEXT NOT NULL,
-            comment TEXT NOT NULL,
-            review_status TEXT DEFAULT 'Pending',
+        # Customers table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS customers (
+                customer_id TEXT PRIMARY KEY,
+                customer_name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE
+            )
+        """)
 
-            FOREIGN KEY(customer_id)
-            REFERENCES customers(customer_id)
-        )
-    """)
+        # Feedback table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS feedback (
+                feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id TEXT NOT NULL,
+                rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+                feedback_date TEXT NOT NULL,
+                channel TEXT NOT NULL,
+                comment TEXT NOT NULL,
+                review_status TEXT DEFAULT 'Pending',
 
-    # CSV import log table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS import_logs (
-            import_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            filename TEXT NOT NULL,
-            total_rows INTEGER NOT NULL,
-            valid_rows INTEGER NOT NULL,
-            invalid_rows INTEGER NOT NULL,
-            duplicate_rows INTEGER NOT NULL,
-            imported_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+                FOREIGN KEY(customer_id)
+                REFERENCES customers(customer_id)
+            )
+        """)
 
-    conn.commit()
-    conn.close()
+        # CSV import log table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS import_logs (
+                import_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                filename TEXT NOT NULL,
+                total_rows INTEGER NOT NULL,
+                valid_rows INTEGER NOT NULL,
+                invalid_rows INTEGER NOT NULL,
+                duplicate_rows INTEGER NOT NULL,
+                imported_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        conn.commit()
+
+    finally:
+        conn.close()
 
     print("Database initialized successfully!")
 
@@ -83,24 +89,29 @@ def insert_sample_customers():
         ("C102", "Aman Verma", "aman@example.com"),
         ("C103", "Priya Singh", "priya@example.com"),
         ("C104", "Neha Gupta", "neha@example.com"),
-        ("C105", "Arjun Kumar", "arjun@example.com")
+        ("C105", "Arjun Kumar", "arjun@example.com"),
     ]
 
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
 
-    cursor.executemany("""
-        INSERT OR IGNORE INTO customers
-        (customer_id, customer_name, email)
-        VALUES (?, ?, ?)
-    """, customers)
+        cursor.executemany(
+            """
+            INSERT OR IGNORE INTO customers
+            (customer_id, customer_name, email)
+            VALUES (?, ?, ?)
+        """,
+            customers,
+        )
 
-    conn.commit()
-    conn.close()
+        conn.commit()
+
+    finally:
+        conn.close()
 
     print("Sample customers inserted!")
 
 
 if __name__ == "__main__":
-
     initialize_database()
     insert_sample_customers()
