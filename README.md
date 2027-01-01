@@ -264,4 +264,4 @@ Developed as an educational project to demonstrate practical skills in Python, F
 
 A complete 8-10 minute demonstration of the Customer Feedback Collection & Scorecard application.
 
-**Watch Project Demo:** [Click here to watch the video](https://drive.google.com/file/d/1ZDK7ir60vAc6B2n-auErjmwaNQYKYhHr/view?usp=drive_link)
+**Watch Project Demo:** [Click here to watch the video](https://drive.google.com/file/d/1tuOcojP-hY2Y0hwSJy1jZ7_1e-Yw1hY-/view?usp=drive_link)
