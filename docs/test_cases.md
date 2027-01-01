@@ -1,51 +1,98 @@
-
 # Test Cases – Customer Feedback Collection & Scorecard
 
 ## Project Information
+
 - Project Name: Customer Feedback Collection & Scorecard
-- Testing Date: 28 November 2026
-- Testing Type: Functional Testing
+- Testing Date: 1 January 2027
+- Testing Type: Manual Functional Testing and Automated Testing
 - Database: SQLite
+- Deployment: Render
 
-## Test Results
+## 1. Live Application Manual Testing
 
-| Test ID | Test Scenario | Expected Result | Actual Result | Status |
-|---|---|---|---|---|
-| TC01 | Open Dashboard | Dashboard should load | Dashboard opened successfully | PASS |
-| TC02 | Submit valid feedback | Feedback should be saved | Feedback submitted successfully | PASS |
-| TC03 | Submit duplicate feedback | Duplicate should be detected | Duplicate warning displayed | PASS |
-| TC04 | Submit rating greater than 5 | Validation error should appear | Warning displayed | PASS |
-| TC05 | Submit invalid Customer ID | Invalid customer warning | Warning displayed | PASS |
-| TC06 | Submit empty comment | Feedback should not be saved | Required validation worked | PASS |
-| TC07 | Import CSV file | CSV should be processed | CSV import processed | PASS |
-| TC08 | Search feedback | Matching records should appear | Search worked | PASS |
-| TC09 | Apply filters | Filtered records should appear | Filters worked | PASS |
-| TC10 | Export feedback CSV | CSV should download | CSV downloaded successfully | PASS |
-| TC11 | Download invalid records | Invalid CSV should download | CSV downloaded successfully | PASS |
-| TC12 | Edit feedback | Updated data should be saved | Feedback updated successfully | PASS |
-| TC13 | Delete feedback | Selected record should be deleted | Record deleted successfully | PASS |
-| TC14 | Restart application | Existing data should remain | Data persisted after restart | PASS |
-| TC15 | Re-import same CSV | Existing rows should be detected as duplicates | Duplicate detection worked | PASS |
-| TC16 | Open Follow-up page | Low-rating records should appear | Follow-up page opened | PASS |
-| TC17 | Update follow-up status | Status should be updated | Status updated successfully | PASS |
-| TC18 | Filter follow-up by status | Matching status records should appear | Status filter worked | PASS |
-| TC19 | Export follow-up CSV | Follow-up CSV should download | CSV downloaded successfully | PASS |
+A total of 103 manual test cases were executed against the deployed application.
 
-## Automated Scorecard Tests
+| Test ID Range | Testing Category | Total Cases | Passed | Failed |
+|---|---|---:|---:|---:|
+| TC-01 – TC-08 | Application Startup and Navigation | 8 | 8 | 0 |
+| TC-09 – TC-18 | New Customer Registration | 10 | 10 | 0 |
+| TC-19 – TC-25 | Existing Customer Workflow | 7 | 7 | 0 |
+| TC-26 – TC-40 | Feedback Validation | 15 | 15 | 0 |
+| TC-41 – TC-48 | Duplicate Feedback and Database Integrity | 8 | 8 | 0 |
+| TC-49 – TC-60 | Feedback Register, Search and Filters | 12 | 12 | 0 |
+| TC-61 – TC-69 | Edit and Delete Feedback | 9 | 9 | 0 |
+| TC-70 – TC-80 | CSV Import | 11 | 11 | 0 |
+| TC-81 – TC-87 | CSV Export and Security | 7 | 7 | 0 |
+| TC-88 – TC-96 | Dashboard, Scorecards and Follow-up | 9 | 9 | 0 |
+| TC-97 – TC-103 | CSRF and Security Checks | 7 | 7 | 0 |
+| **Total** | | **103** | **103** | **0** |
 
-| Test ID | Test Scenario | Expected Result |
-|---|---|---|
-| AT01 | Dashboard calculation | 4 records, average 2.75 |
-| AT02 | Channel-wise calculation | Website 4.0, Email 1.5 |
-| AT03 | Monthly calculation | January 4.0, February 1.5 |
-| AT04 | Low-rating identification | Exactly 2 records |
-| AT05 | Feedback CSV export | Saved customer and feedback present |
+### Manual Testing Summary
 
-## Testing Summary
-
-- Total Test Cases: 19
-- Passed: 19
+- Total Test Cases: 103
+- Passed: 103
 - Failed: 0
-- Pending: 0
+- Blocked: 0
 
-**Note:** Results are recorded based on manual testing performed during project development.
+## 2. Automated Testing
+
+Automated tests were executed using pytest.
+
+| Test Category | Result |
+|---|---|
+| Total Automated Tests | 34 |
+| Passed | 34 |
+| Failed | 0 |
+
+Command executed:
+
+```bash
+python -m pytest -v
+```
+
+Result:
+
+```text
+34 passed
+```
+
+## 3. Code Quality and Dependency Checks
+
+| Check | Command | Result |
+|---|---|---|
+| Ruff Lint | `ruff check .` | PASS |
+| Ruff Format | `ruff format --check .` | PASS |
+| Dependency Check | `python -m pip check` | PASS |
+| Git Whitespace Check | `git diff --check` | PASS |
+
+## 4. Testing Coverage
+
+The manual testing covered the following application features:
+
+- Application startup and navigation
+- New and existing customer workflows
+- Customer and feedback validation
+- Duplicate feedback detection
+- Database integrity and persistence
+- Feedback register and search
+- Feedback filtering
+- Feedback editing and deletion
+- CSV import and validation
+- CSV export and invalid record reporting
+- Dashboard and scorecard calculations
+- Low-rating follow-up workflow
+- CSRF and security checks
+
+## 5. Final Testing Summary
+
+| Testing Type | Total | Passed | Failed |
+|---|---:|---:|---:|
+| Live Manual Testing | 103 | 103 | 0 |
+| Automated Testing | 34 | 34 | 0 |
+| **Combined** | **137** | **137** | **0** |
+
+**Overall Result: PASS**
+
+The application completed the reported manual and automated testing successfully.
+
+**Note:** Manual testing results are documented based on the executed test checklist. Automated test results are based on the local pytest execution.
