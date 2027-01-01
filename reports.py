@@ -14,9 +14,22 @@ def get_dashboard_stats():
             FROM feedback
         """).fetchone()
 
+        total_customers = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM customers
+        """).fetchone()["total"]
+
+        low_rating = conn.execute("""
+            SELECT COUNT(*) AS total
+            FROM feedback
+            WHERE rating <= 2
+        """).fetchone()["total"]
+
         return {
+            "total_customers": total_customers,
             "total_feedback": result["total_feedback"],
             "average_rating": result["average_rating"] or 0,
+            "low_rating": low_rating,
         }
 
     finally:

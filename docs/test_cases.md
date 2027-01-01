@@ -31,6 +31,16 @@
 | TC18 | Filter follow-up by status | Matching status records should appear | Status filter worked | PASS |
 | TC19 | Export follow-up CSV | Follow-up CSV should download | CSV downloaded successfully | PASS |
 
+## Automated Scorecard Tests
+
+| Test ID | Test Scenario | Expected Result |
+|---|---|---|
+| AT01 | Dashboard calculation | 4 records, average 2.75 |
+| AT02 | Channel-wise calculation | Website 4.0, Email 1.5 |
+| AT03 | Monthly calculation | January 4.0, February 1.5 |
+| AT04 | Low-rating identification | Exactly 2 records |
+| AT05 | Feedback CSV export | Saved customer and feedback present |
+
 ## Testing Summary
 
 - Total Test Cases: 19

@@ -1,125 +1,268 @@
-
 {% extends "base.html" %}
 
 {% block content %}
 
-<h1>Low Rating Follow-up</h1>
+<div class="follow-up-page">
 
-<p>Manage customer feedback with 1-star or 2-star ratings.</p>
+    <!-- PAGE HEADER -->
 
-<h2>Filter by Review Status</h2>
+    <div class="page-heading follow-up-heading">
 
-<form method="GET" action="{{ url_for('follow_up') }}">
+        <div>
+            <h1>Low Rating Follow-up</h1>
 
-    <label for="status">Select Status:</label>
+            <p>
+                Review customer feedback and manage
+                follow-up progress.
+            </p>
+        </div>
 
-    <select name="status" id="status">
-        <option value="">All Statuses</option>
+        <a href="{{ url_for('export_follow_up', status=selected_status) }}"
+           class="btn-primary follow-up-export-btn">
+            Download Follow-up CSV
+        </a>
 
-        <option value="Pending"
-            {% if selected_status == "Pending" %}selected{% endif %}>
-            Pending
-        </option>
+    </div>
 
-        <option value="In Progress"
-            {% if selected_status == "In Progress" %}selected{% endif %}>
-            In Progress
-        </option>
 
-        <option value="Resolved"
-            {% if selected_status == "Resolved" %}selected{% endif %}>
-            Resolved
-        </option>
-    </select>
+    <!-- FILTER SECTION -->
 
-    <button type="submit">Apply Filter</button>
+    <div class="form-card follow-up-filter-card">
 
-    <a href="{{ url_for('follow_up') }}">Clear Filter</a>
+        <div class="section-heading">
 
-</form>
+            <div>
+                <h2>Filter Records</h2>
+                <p>View feedback by review status.</p>
+            </div>
 
-<a href="{{ url_for('export_follow_up', status=selected_status) }}">
-    Download Follow-up CSV
-</a>
+        </div>
 
-<hr>
+        <form method="GET"
+              action="{{ url_for('follow_up') }}"
+              class="follow-up-filter-form">
 
-<h2>Follow-up Records</h2>
+            <div class="form-group">
 
-<p>Total records: {{ records|length }}</p>
+                <label for="status">Review Status</label>
 
-<table>
+                <select name="status" id="status">
 
-    <tr>
-        <th>Customer ID</th>
-        <th>Customer Name</th>
-        <th>Rating</th>
-        <th>Date</th>
-        <th>Channel</th>
-        <th>Comment</th>
-        <th>Current Status</th>
-        <th>Update Status</th>
-    </tr>
-
-    {% for record in records %}
-
-    <tr>
-        <td>{{ record.customer_id }}</td>
-        <td>{{ record.customer_name }}</td>
-        <td>{{ record.rating }} Star</td>
-        <td>{{ record.feedback_date }}</td>
-        <td>{{ record.channel }}</td>
-        <td>{{ record.comment }}</td>
-        <td>{{ record.review_status }}</td>
-
-        <td>
-            <form
-                method="POST"
-                action="{{ url_for(
-                    'change_follow_up_status',
-                    feedback_id=record.feedback_id
-                ) }}"
-            >
-
-                <input
-                    type="hidden"
-                    name="current_filter"
-                    value="{{ selected_status }}"
-                >
-
-                <select name="review_status" required>
+                    <option value="">All Statuses</option>
 
                     <option value="Pending"
-                        {% if record.review_status == "Pending" %}selected{% endif %}>
+                        {% if selected_status == "Pending" %}selected{% endif %}>
                         Pending
                     </option>
 
                     <option value="In Progress"
-                        {% if record.review_status == "In Progress" %}selected{% endif %}>
+                        {% if selected_status == "In Progress" %}selected{% endif %}>
                         In Progress
                     </option>
 
                     <option value="Resolved"
-                        {% if record.review_status == "Resolved" %}selected{% endif %}>
+                        {% if selected_status == "Resolved" %}selected{% endif %}>
                         Resolved
                     </option>
 
                 </select>
 
-                <button type="submit">Update</button>
+            </div>
 
-            </form>
-        </td>
-    </tr>
+            <div class="follow-up-filter-actions">
 
-    {% else %}
+                <button type="submit" class="btn-primary">
+                    Apply Filter
+                </button>
 
-    <tr>
-        <td colspan="8">No low-rating feedback found.</td>
-    </tr>
+                <a href="{{ url_for('follow_up') }}"
+                   class="btn-secondary">
+                    Clear Filter
+                </a>
 
-    {% endfor %}
+            </div>
 
-</table>
+        </form>
+
+    </div>
+
+
+    <!-- RECORDS HEADER -->
+
+    <div class="section-heading follow-up-records-heading">
+
+        <div>
+            <h2>Follow-up Records</h2>
+            <p>Manage individual customer feedback records.</p>
+        </div>
+
+        <div class="follow-up-count">
+            Total Records:
+            <strong>{{ records|length }}</strong>
+        </div>
+
+    </div>
+
+
+    <!-- FOLLOW-UP TABLE -->
+
+    <div class="table-card follow-up-table-card">
+
+        <table class="follow-up-table">
+
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Customer Name</th>
+                    <th>Rating</th>
+                    <th>Date</th>
+                    <th>Channel</th>
+                    <th>Comment</th>
+                    <th>Current Status</th>
+                    <th>Update Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for record in records %}
+
+                <tr>
+
+                    <td class="customer-id">
+                        {{ record.customer_id }}
+                    </td>
+
+                    <td class="customer-name">
+                        {{ record.customer_name }}
+                    </td>
+
+                    <td>
+
+                        <span class="follow-up-rating
+                            {% if record.rating|int == 1 %}
+                                follow-up-rating-low
+                            {% else %}
+                                follow-up-rating-medium
+                            {% endif %}">
+
+                            {{ record.rating }} Star
+
+                        </span>
+
+                    </td>
+
+                    <td>{{ record.feedback_date }}</td>
+
+                    <td>{{ record.channel }}</td>
+
+                    <td class="comment-cell">
+                        {{ record.comment }}
+                    </td>
+
+                    <td>
+
+                        <span class="follow-up-status
+                            {% if record.review_status == 'Pending' %}
+                                follow-up-pending
+                            {% elif record.review_status == 'In Progress' %}
+                                follow-up-progress
+                            {% elif record.review_status == 'Resolved' %}
+                                follow-up-resolved
+                            {% endif %}">
+
+                            {{ record.review_status }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'change_follow_up_status',
+                                feedback_id=record.feedback_id
+                            ) }}"
+                            class="follow-up-update-form"
+                        >
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="current_filter"
+                                   value="{{ selected_status }}">
+
+                            <select name="review_status"
+                                    aria-label="Update review status"
+                                    required>
+
+                                <option value="Pending"
+                                    {% if record.review_status == "Pending" %}
+                                        selected
+                                    {% endif %}>
+                                    Pending
+                                </option>
+
+                                <option value="In Progress"
+                                    {% if record.review_status == "In Progress" %}
+                                        selected
+                                    {% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="Resolved"
+                                    {% if record.review_status == "Resolved" %}
+                                        selected
+                                    {% endif %}>
+                                    Resolved
+                                </option>
+
+                            </select>
+
+                            <button type="submit"
+                                    class="btn-primary follow-up-update-btn">
+                                Update
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="8">
+
+                        <div class="follow-up-empty">
+
+                            <h3>No low-rating feedback found</h3>
+
+                            <p>
+                                There are no follow-up records
+                                available for this selection.
+                            </p>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
 
 {% endblock %}

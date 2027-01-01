@@ -1,5 +1,6 @@
-import re
 from datetime import datetime
+
+from email_validator import EmailNotValidError, validate_email
 
 # Allowed feedback channels
 ALLOWED_CHANNELS = ["Website", "Email", "WhatsApp", "Phone", "Google Form"]
@@ -85,12 +86,20 @@ def validate_feedback(data, conn):
         if not customer_email:
             errors["new_customer_email"] = "Customer email is required."
 
-        elif len(customer_email) > 254 or not re.fullmatch(
-            r"[^@\s]+@[^@\s]+\.[^@\s]+", customer_email
-        ):
-            errors["new_customer_email"] = "Enter a valid email address."
-
         else:
+            try:
+                validated_email = validate_email(
+                    customer_email,
+                    check_deliverability=False,
+                )
+
+                customer_email = validated_email.normalized.lower()
+
+            except EmailNotValidError:
+                errors["new_customer_email"] = "Enter a valid email address."
+
+        # Check duplicate email only when email is valid
+        if customer_email and "new_customer_email" not in errors:
             existing_email = conn.execute(
                 """
                 SELECT customer_id
@@ -107,7 +116,7 @@ def validate_feedback(data, conn):
                 )
 
     else:
-        errors["customer_mode"] = "Please select a valid customer type."
+        errors["customer_mode"] = "Please select a valid customer option."
 
     # --------------------------------
     # 2. Rating validation

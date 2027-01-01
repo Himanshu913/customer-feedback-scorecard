@@ -22,6 +22,13 @@
 <section class="stats-grid">
 
     <article class="stat-card">
+        <div class="stat-icon">👥</div>
+        <h3>Total Customers</h3>
+        <h1>{{ stats.total_customers }}</h1>
+        <p>All registered customers</p>
+    </article>
+
+    <article class="stat-card">
         <div class="stat-icon">📊</div>
         <h3>Total Feedback</h3>
         <h1>{{ stats.total_feedback }}</h1>
@@ -35,8 +42,69 @@
         <p>Overall customer satisfaction</p>
     </article>
 
+    <article class="stat-card">
+        <div class="stat-icon">⚠️</div>
+        <h3>Low Rating Feedback</h3>
+        <h1>{{ stats.low_rating }}</h1>
+        <p>Feedback with 1 or 2 stars</p>
+    </article>
+
 </section>
 
+<!-- Registered Customers -->
+
+<section class="dashboard-section">
+
+    <div class="section-heading">
+        <div>
+            <h2>Registered Customers</h2>
+            <p>All customers registered in the system.</p>
+        </div>
+
+        <a href="{{ url_for('submit_feedback') }}" class="btn-primary">
+            + Add Customer / Feedback
+        </a>
+    </div>
+
+    <div class="table-card">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Customer Name</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for customer in customers %}
+
+                <tr>
+                    <td>{{ customer.customer_id }}</td>
+                    <td>{{ customer.customer_name }}</td>
+                    <td>{{ customer.email }}</td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="3" class="empty-state">
+                        No registered customers found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
 
 <!-- Rating Summary -->
 

@@ -57,7 +57,6 @@ def create_feedback(data):
         # --------------------------------
 
         if customer_mode == "new":
-
             operation = "customer"
 
             customer_id = generate_customer_id(conn)
@@ -105,9 +104,7 @@ def create_feedback(data):
         if duplicate:
             conn.rollback()
 
-            return False, {
-                "duplicate": "This feedback has already been submitted."
-            }
+            return False, {"duplicate": "This feedback has already been submitted."}
 
         # --------------------------------
         # 3. Insert feedback
@@ -142,12 +139,9 @@ def create_feedback(data):
 
         conn.commit()
 
-        return True, (
-            f"Feedback submitted successfully! Customer ID: {customer_id}"
-        )
+        return True, (f"Feedback submitted successfully! Customer ID: {customer_id}")
 
     except sqlite3.IntegrityError:
-
         conn.rollback()
 
         if operation == "customer":
@@ -160,9 +154,7 @@ def create_feedback(data):
             }
 
         return False, {
-            "general": (
-                "Feedback could not be saved because of a database constraint."
-            )
+            "general": ("Feedback could not be saved because of a database constraint.")
         }
 
     except Exception:
@@ -171,6 +163,7 @@ def create_feedback(data):
 
     finally:
         conn.close()
+
 
 def get_all_feedback():
 
@@ -227,6 +220,8 @@ def update_feedback(feedback_id, data):
     conn = get_connection()
 
     try:
+        conn.execute("BEGIN IMMEDIATE")
+
         # Validate updated data
         cleaned_data, errors = validate_feedback(data, conn)
 
@@ -296,6 +291,10 @@ def update_feedback(feedback_id, data):
 
         return True, "Feedback updated successfully!"
 
+    except Exception:
+        conn.rollback()
+        raise
+
     finally:
         conn.close()
 
@@ -327,6 +326,17 @@ def delete_feedback(feedback_id):
 from datetime import datetime
 
 
+def validate_filter_date(value):
+    try:
+        parsed = datetime.strptime(value, "%Y-%m-%d")
+
+        if parsed.strftime("%Y-%m-%d") != value:
+            raise ValueError
+
+    except ValueError:
+        raise ValueError("Enter a valid date in YYYY-MM-DD format.")
+
+
 def get_filtered_feedback(search="", rating="", channel="", start_date="", end_date=""):
 
     conn = get_connection()
@@ -352,6 +362,12 @@ def get_filtered_feedback(search="", rating="", channel="", start_date="", end_d
 
         # 1. Search by customer ID, name or comment
         if search:
+            search_text = search.strip()
+
+            # Handle dropdown value: C106 — Test Customer
+            if " — " in search_text:
+                search_text = search_text.split(" — ", 1)[0].strip()
+
             query += """
                 AND (
                     feedback.customer_id LIKE ?
@@ -359,7 +375,9 @@ def get_filtered_feedback(search="", rating="", channel="", start_date="", end_d
                     OR feedback.comment LIKE ?
                 )
             """
-            search_value = f"%{search}%"
+
+            search_value = f"%{search_text}%"
+
             parameters.extend([search_value, search_value, search_value])
 
         # 2. Filter by rating
@@ -380,13 +398,13 @@ def get_filtered_feedback(search="", rating="", channel="", start_date="", end_d
 
         # 4. Filter by start date
         if start_date:
-            datetime.strptime(start_date, "%Y-%m-%d")
+            validate_filter_date(start_date)
             query += " AND feedback.feedback_date >= ?"
             parameters.append(start_date)
 
         # 5. Filter by end date
         if end_date:
-            datetime.strptime(end_date, "%Y-%m-%d")
+            validate_filter_date(end_date)
             query += " AND feedback.feedback_date <= ?"
             parameters.append(end_date)
 
@@ -394,7 +412,7 @@ def get_filtered_feedback(search="", rating="", channel="", start_date="", end_d
         if start_date and end_date and start_date > end_date:
             raise ValueError("Start date cannot be after end date.")
 
-        query += " ORDER BY feedback.feedback_date DESC"
+        query += " ORDER BY feedback.feedback_id DESC"
 
         records = conn.execute(query, parameters).fetchall()
 

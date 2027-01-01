@@ -1,6 +1,7 @@
 import csv
 import io
 from pathlib import Path
+from uuid import uuid4
 
 import pandas as pd
 
@@ -22,10 +23,80 @@ EXPORT_FOLDER.mkdir(exist_ok=True)
 REQUIRED_COLUMNS = ["customer_id", "rating", "feedback_date", "channel", "comment"]
 
 
+def safe_csv_value(value):
+    """Prevent spreadsheet formula injection."""
+    if not isinstance(value, str):
+        return value
+
+    if value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+
+    return value
+
+
 def process_csv(file):
 
-    # Read uploaded CSV
-    df = pd.read_csv(file, dtype=str, keep_default_na=False)
+    try:
+        file.stream.seek(0)
+
+        # Read uploaded CSV content
+        csv_content = file.stream.read()
+
+        if not csv_content:
+            return {
+                "success": False,
+                "message": "CSV file is empty.",
+            }
+
+        # Decode UTF-8 CSV content
+        decoded_content = csv_content.decode("utf-8-sig")
+
+        # Read CSV while skipping blank lines
+        reader = csv.reader(io.StringIO(decoded_content))
+
+        # Find the first non-empty header row
+        header = None
+
+        for row in reader:
+            if any(column.strip() for column in row):
+                header = row
+                break
+
+        if not header:
+            return {
+                "success": False,
+                "message": "CSV file is empty.",
+            }
+
+        # Normalize headers
+        normalized_header = [str(column).strip().lower() for column in header]
+
+        # Detect duplicate headers
+        if len(normalized_header) != len(set(normalized_header)):
+            return {
+                "success": False,
+                "message": "Duplicate CSV column names are not allowed.",
+            }
+
+        # Read CSV into DataFrame, ignoring blank lines
+        df = pd.read_csv(
+            io.StringIO(decoded_content),
+            dtype=str,
+            keep_default_na=False,
+            skip_blank_lines=True,
+        )
+
+    except UnicodeDecodeError:
+        return {
+            "success": False,
+            "message": "Invalid CSV encoding. Please upload a UTF-8 CSV file.",
+        }
+
+    except (csv.Error, pd.errors.ParserError):
+        return {
+            "success": False,
+            "message": "Invalid CSV format.",
+        }
 
     # Normalize column names
     df.columns = [str(column).strip().lower() for column in df.columns]
@@ -54,17 +125,14 @@ def process_csv(file):
     for index, row in df.iterrows():
         row_data = row.to_dict()
 
-        # Reuse existing validation and database logic
         success, result = create_feedback(row_data)
 
         if success:
             valid_rows += 1
 
         else:
-            # Collect error messages
             error_message = "; ".join(str(message) for message in result.values())
 
-            # Identify duplicate separately
             if "duplicate" in result:
                 duplicate_rows += 1
 
@@ -83,11 +151,10 @@ def process_csv(file):
     invalid_count = len(invalid_rows)
 
     # Save rejected records to CSV
-    report_filename = "invalid_rows_latest.csv"
-
+    report_filename = f"invalid_rows_{uuid4().hex}.csv"
     report_path = EXPORT_FOLDER / report_filename
 
-    pd.DataFrame(
+    invalid_df = pd.DataFrame(
         invalid_rows,
         columns=[
             "row_number",
@@ -98,7 +165,10 @@ def process_csv(file):
             "comment",
             "error",
         ],
-    ).to_csv(report_path, index=False)
+    )
+
+    invalid_df = invalid_df.map(safe_csv_value)
+    invalid_df.to_csv(report_path, index=False)
 
     # Save import log
     conn = get_connection()
@@ -115,7 +185,7 @@ def process_csv(file):
                 duplicate_rows
             )
             VALUES (?, ?, ?, ?, ?)
-        """,
+            """,
             (
                 getattr(file, "filename", "uploaded.csv"),
                 total_rows,
@@ -169,7 +239,7 @@ def export_feedback_csv(filters):
     writer.writeheader()
 
     for record in records:
-        writer.writerow({field: record[field] for field in fieldnames})
+        writer.writerow({field: safe_csv_value(record[field]) for field in fieldnames})
 
     file_data = io.BytesIO(output.getvalue().encode("utf-8-sig"))
 
@@ -200,8 +270,7 @@ def export_follow_up_csv(status=""):
     writer.writeheader()
 
     for record in records:
-        writer.writerow({field: record[field] for field in fieldnames})
-
+        writer.writerow({field: safe_csv_value(record[field]) for field in fieldnames})
     file_data = io.BytesIO(output.getvalue().encode("utf-8-sig"))
 
     file_data.seek(0)

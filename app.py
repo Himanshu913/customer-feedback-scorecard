@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from pathlib import Path
 
 from flask import (
@@ -8,8 +9,10 @@ from flask import (
     render_template,
     request,
     send_file,
+    session,
     url_for,
 )
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.utils import secure_filename
 
 from csv_service import (
@@ -40,12 +43,18 @@ from reports import (
 from validators import ALLOWED_CHANNELS
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+secret_key = os.environ.get("SECRET_KEY")
 
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "development-only-secret-key-change-before-deployment",
-)
+if not secret_key:
+    if os.environ.get("RENDER"):
+        raise RuntimeError("SECRET_KEY must be configured on Render.")
 
+    secret_key = os.urandom(32)
+
+app.config["SECRET_KEY"] = secret_key
+
+csrf = CSRFProtect(app)
 
 # Initialize database and insert sample customers
 initialize_database()
@@ -63,11 +72,32 @@ def get_customers():
                 customer_name,
                 email
             FROM customers
-            ORDER BY customer_name COLLATE NOCASE
+            GROUP BY customer_id
+            ORDER BY customer_id ASC
         """).fetchall()
 
     finally:
         conn.close()
+
+
+def validate_feedback_date(feedback_date):
+
+    try:
+        selected_date = date.fromisoformat(feedback_date)
+
+    except (TypeError, ValueError):
+        return "Please enter a valid feedback date."
+
+    if selected_date > date.today():
+        return "Future date is not allowed. Please select today or a past date."
+
+    return None
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    flash("File size cannot exceed 5 MB.", "danger")
+    return redirect(url_for("import_csv"))
 
 
 @app.route("/")
@@ -76,6 +106,7 @@ def home():
     return render_template(
         "dashboard.html",
         stats=get_dashboard_stats(),
+        customers=get_customers(),
         rating_summary=get_rating_summary(),
         channel_summary=get_channel_summary(),
         monthly_summary=get_monthly_summary(),
@@ -90,6 +121,20 @@ def submit_feedback():
     if request.method == "POST":
         form_data = request.form
 
+        date_error = validate_feedback_date(form_data.get("feedback_date", "").strip())
+
+        if date_error:
+            flash(date_error, "danger")
+
+            return render_template(
+                "submit_feedback.html",
+                customers=customers,
+                channels=ALLOWED_CHANNELS,
+                record=form_data,
+                edit_mode=False,
+                today=date.today().isoformat(),
+            )
+
         success, result = create_feedback(form_data)
 
         if success:
@@ -100,13 +145,13 @@ def submit_feedback():
         for field, error in result.items():
             flash(f"{field}: {error}", "danger")
 
-        # Preserve entered values after validation errors
         return render_template(
             "submit_feedback.html",
             customers=customers,
             channels=ALLOWED_CHANNELS,
             record=form_data,
             edit_mode=False,
+            today=date.today().isoformat(),
         )
 
     return render_template(
@@ -115,6 +160,7 @@ def submit_feedback():
         channels=ALLOWED_CHANNELS,
         record={},
         edit_mode=False,
+        today=date.today().isoformat(),
     )
 
 
@@ -140,6 +186,7 @@ def feedback_register():
     return render_template(
         "feedback_register.html",
         records=records,
+        customers=get_customers(),
         filters=filters,
         channels=ALLOWED_CHANNELS,
     )
@@ -189,25 +236,31 @@ def edit_feedback(feedback_id):
 
     if db_record is None:
         flash("Feedback record not found.", "danger")
-
         return redirect(url_for("feedback_register"))
 
     record = dict(db_record)
-
     customers = get_customers()
 
     if request.method == "POST":
-        success, result = update_feedback(feedback_id, request.form)
+        date_error = validate_feedback_date(
+            request.form.get("feedback_date", "").strip()
+        )
 
-        if success:
-            flash(result, "success")
+        if date_error:
+            flash(date_error, "danger")
+            record = request.form
 
-            return redirect(url_for("feedback_register"))
+        else:
+            success, result = update_feedback(feedback_id, request.form)
 
-        for field, error in result.items():
-            flash(f"{field}: {error}", "danger")
+            if success:
+                flash(result, "success")
+                return redirect(url_for("feedback_register"))
 
-        record = request.form
+            for field, error in result.items():
+                flash(f"{field}: {error}", "danger")
+
+            record = request.form
 
     return render_template(
         "submit_feedback.html",
@@ -215,6 +268,8 @@ def edit_feedback(feedback_id):
         channels=ALLOWED_CHANNELS,
         record=record,
         edit_mode=True,
+        feedback_id=feedback_id,
+        today=date.today().isoformat(),
     )
 
 
@@ -244,6 +299,14 @@ def import_csv():
 
                 return redirect(url_for("import_csv"))
 
+            # Show successful upload message
+            flash(
+                result.get("message", "CSV uploaded and processed successfully!"),
+                "success",
+            )
+
+            session["invalid_report"] = result["report_filename"]
+
             return render_template("import_csv.html", result=result)
 
         except Exception:
@@ -259,13 +322,16 @@ def import_csv():
 @app.route("/download-invalid")
 def download_invalid():
 
-    report_path = (
-        Path(__file__).resolve().parent / "exports" / "invalid_rows_latest.csv"
-    )
+    filename = session.get("invalid_report")
 
-    if not report_path.exists():
+    if not filename:
         flash("Invalid records report not found. Import a CSV file first.", "danger")
+        return redirect(url_for("import_csv"))
 
+    report_path = Path(__file__).resolve().parent / "exports" / filename
+
+    if not report_path.is_file():
+        flash("Report expired or not found. Please import the CSV again.", "danger")
         return redirect(url_for("import_csv"))
 
     return send_file(

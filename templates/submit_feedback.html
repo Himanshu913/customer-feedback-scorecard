@@ -1,4 +1,4 @@
-
+﻿
 {% extends "base.html" %}
 
 {% block content %}
@@ -70,6 +70,10 @@
         border-radius: 8px;
     }
 
+    .customer-section.is-hidden {
+        display: none !important;
+    }
+
     .customer-section h3 {
         margin-top: 0;
         margin-bottom: 15px;
@@ -125,8 +129,9 @@
     {% endif %}
 
     <form method="POST"
-          action="{% if edit_mode %}{{ url_for('edit_feedback', feedback_id=record.feedback_id) }}{% else %}{{ url_for('submit_feedback') }}{% endif %}">
+      action="{% if edit_mode %}{{ url_for('edit_feedback', feedback_id=feedback_id) }}{% else %}{{ url_for('submit_feedback') }}{% endif %}">
 
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if edit_mode %}
 
             <input type="hidden"
@@ -214,8 +219,7 @@
         {% if not edit_mode %}
 
         <div id="newCustomerSection"
-             class="customer-section"
-             style="{% if record and record.get('customer_mode') == 'new' %}display: block;{% else %}display: none;{% endif %}">
+            class="customer-section is-hidden">
 
             <h3>Register New Customer</h3>
 
@@ -291,6 +295,7 @@
                     type="date"
                     name="feedback_date"
                     id="feedback_date"
+                    max="{{ today }}"
                     required
                     value="{{ record.get('feedback_date', '') if record else '' }}"
                 >
@@ -362,9 +367,7 @@
 {% if not edit_mode %}
 
 <script>
-
     function toggleCustomerMode() {
-
         const selectedMode = document.querySelector(
             'input[name="customer_mode"]:checked'
         ).value;
@@ -390,33 +393,26 @@
         );
 
         if (selectedMode === "existing") {
-
-            existingSection.style.display = "block";
-            newSection.style.display = "none";
+            existingSection.classList.remove("is-hidden");
+            newSection.classList.add("is-hidden");
 
             customerSelect.required = true;
-
             customerName.required = false;
             customerEmail.required = false;
 
         } else {
-
-            existingSection.style.display = "none";
-            newSection.style.display = "block";
+            existingSection.classList.add("is-hidden");
+            newSection.classList.remove("is-hidden");
 
             customerSelect.required = false;
-
             customerName.required = true;
             customerEmail.required = true;
-
         }
-
     }
 
     document.addEventListener("DOMContentLoaded", function () {
         toggleCustomerMode();
     });
-
 </script>
 
 {% endif %}

@@ -79,10 +79,9 @@ customer_feedback_scorecard/
 │   └── sample_feedback.csv
 │
 ├── static/
-│   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── script.js
+│   └── css/
+│       └── style.css
+
 │
 ├── templates/
 │
@@ -199,7 +198,35 @@ Detailed test scenarios are available in:
 
 ## 📸 Project Screenshots
 
-Screenshots of the application are available in:
+The following screenshots demonstrate the application's main features and workflows.
+
+### Application Dashboard
+![Dashboard](docs/screenshots/01_dashboard.png)
+
+### Feedback Submission
+![Feedback Submission](docs/screenshots/02_submit_feedback.png)
+
+### Feedback Register
+![Feedback Register](docs/screenshots/03_feedback_register.png)
+
+### CSV Import
+![CSV Import](docs/screenshots/04_csv_import.png)
+
+### Invalid Records Report
+![Invalid Records](docs/screenshots/05_invalid_records.png)
+
+### Follow-up Management
+![Follow-up](docs/screenshots/06_follow_up.png)
+
+### Scorecards
+![Scorecards](docs/screenshots/07_scorecard.png)
+
+### GitHub Repository
+![GitHub Repository](docs/screenshots/08_github.png)
+
+### Live Website
+![Live Website](docs/screenshots/09_live_website.png)
+
 
 `docs/screenshots/`
 
@@ -235,6 +262,6 @@ Developed as an educational project to demonstrate practical skills in Python, F
 
 ## 🎥 Project Demo Video
 
-A complete 10-minute demonstration of the Customer Feedback Collection & Scorecard application.
+A complete 8-10 minute demonstration of the Customer Feedback Collection & Scorecard application.
 
 **Watch Project Demo:** [Click here to watch the video](https://drive.google.com/file/d/1ZDK7ir60vAc6B2n-auErjmwaNQYKYhHr/view?usp=drive_link)

@@ -31,3 +31,7 @@ htmlcov/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Python coverage artifacts
+*.cover
+coverage.xml

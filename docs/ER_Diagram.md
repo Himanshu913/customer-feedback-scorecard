@@ -1,4 +1,6 @@
+# Database ER Diagram
 
+```mermaid
 erDiagram
     CUSTOMERS ||--o{ FEEDBACK : submits
 
@@ -27,3 +29,4 @@ erDiagram
         int duplicate_rows
         datetime imported_at
     }
+```

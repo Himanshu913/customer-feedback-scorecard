@@ -59,6 +59,38 @@ def initialize_database():
             )
         """)
 
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            idx_unique_feedback_submission
+            ON feedback (
+                customer_id,
+                rating,
+                feedback_date,
+                channel,
+                LOWER(comment)
+            )
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feedback_date
+            ON feedback(feedback_date)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feedback_channel
+            ON feedback(channel)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feedback_customer
+            ON feedback(customer_id)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feedback_rating_status
+            ON feedback(rating, review_status)
+        """)
+
         # CSV import log table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS import_logs (
